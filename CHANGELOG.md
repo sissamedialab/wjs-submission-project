@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.1.12] - 2026-11-30
+
+- [specs#3482: Change "View only with Action Required" in wjs-review lists to a django-filter backend filter](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3482) — docs: prefer queryset methods for queryset filter helpers (!199)
+- [specs#3452: Enhance arxiv error messages](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3452) — fix(arxiv): log arXiv validation errors with context and cause (!200)
+
 ## [2.1.11] - 2026-11-25
 
 - [specs#3392: Review eligibility of correspondence-author wrt to additional informations](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3392) — docs(account_validation): describe how installing projects keep required-field paths to visible fields (!196)
