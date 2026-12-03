@@ -4,6 +4,7 @@ import logging
 import random
 import tarfile
 import typing
+from http import HTTPStatus
 from pathlib import Path
 
 import pytest
@@ -12,8 +13,10 @@ from core import files
 from django.core.files import File as DjangoFile
 from identifiers.models import Identifier
 from plugins.wjs_submission.arxiv import (
+    ArticleAlreadySubmittedError,
     ArXivConnectionError,
     ArXivCorruptedDataError,
+    ArXivIDContinueSubmissionError,
     ArXivIDNotFoundError,
     ArXivToWjsArticle,
     GenericArxivError,
@@ -375,7 +378,7 @@ def test_not_found_error_bubbles_up_via_empty_feed(rf, author, journal, arxiv_fi
     request = make_arxiv_request(rf, author, journal, "9999.99999")
     response: HttpResponse = ArxivMicroservice.as_view()(request)
 
-    assert response.status_code == 500
+    assert response.status_code == HTTPStatus.BAD_REQUEST, "An unknown arXiv ID is the author's error"
 
     data = json.loads(response.content.decode())
     assert data["status"] == "error"
@@ -416,7 +419,7 @@ def test_already_used_error_bubbles_up_when_article_exists(rf, author, journal, 
     resp2: HttpResponse = ArxivMicroservice.as_view()(req2)
     body2 = resp2.content.decode()
 
-    assert resp2.status_code == 500
+    assert resp2.status_code == HTTPStatus.BAD_REQUEST, "An already submitted preprint is the author's error"
     assert "already been submitted to the Journal" in body2
 
 
@@ -430,7 +433,7 @@ def test_connection_error_bubbles_up_on_requests_timeout(rf, author, journal, ar
     request = make_arxiv_request(rf, author, journal, "1234.5678v1")
     response: HttpResponse = ArxivMicroservice.as_view()(request)
 
-    assert response.status_code == 500
+    assert response.status_code == HTTPStatus.BAD_GATEWAY, "A connection error to arXiv is an upstream error"
 
     data = json.loads(response.content.decode())
     assert data["status"] == "error"
@@ -453,7 +456,7 @@ def test_blank_arxiv_id_still_invokes_fetch_and_import(rf, author, journal, arxi
     response: HttpResponse = ArxivMicroservice.as_view()(request)
     body = response.content.decode()
 
-    assert response.status_code == 500
+    assert response.status_code == HTTPStatus.BAD_REQUEST, "A blank arXiv ID is the author's error"
     assert (
         'cannot be found on <span class=\\"visually-hidden\\">archive.org</span>'
         '<span aria-hidden=\\"true\\">arxiv.org</span>'
@@ -548,3 +551,32 @@ def test_view_hides_unexpected_error_details(rf, author, journal, monkeypatch, s
         assert "internal &lt;b&gt;details&lt;/b&gt;" in data["message"], "In DEBUG, details should be shown escaped"
     else:
         assert "internal" not in data["message"], "Error details should not be shown outside DEBUG"
+
+
+@pytest.mark.parametrize(
+    ("error", "expected_status"),
+    [
+        (ArXivIDNotFoundError(), HTTPStatus.BAD_REQUEST),
+        (ArXivIDContinueSubmissionError(existing_article_id=1), HTTPStatus.BAD_REQUEST),
+        (ArticleAlreadySubmittedError(), HTTPStatus.BAD_REQUEST),
+        (ArXivConnectionError(), HTTPStatus.BAD_GATEWAY),
+        (ArXivCorruptedDataError("corrupted"), HTTPStatus.BAD_GATEWAY),
+        (GenericArxivError("generic"), HTTPStatus.BAD_GATEWAY),
+        (RuntimeError("unexpected"), HTTPStatus.INTERNAL_SERVER_ERROR),
+    ],
+)
+@pytest.mark.django_db
+def test_view_error_status_code(rf, author, journal, monkeypatch, error, expected_status):
+    """Only unexpected errors are 500: Django logs every 5xx response as "Internal Server Error"."""
+
+    def fail_run(self):
+        raise error
+
+    monkeypatch.setattr(ArXivToWjsArticle, "run", fail_run)
+
+    request = make_arxiv_request(rf, author, journal, "1234.5678v1")
+    response: HttpResponse = ArxivMicroservice.as_view()(request)
+
+    assert response.status_code == expected_status, f"{type(error).__name__} should be reported as {expected_status}"
+    data = json.loads(response.content.decode())
+    assert data["status"] == "error", "The response body should still report the error to the frontend"
