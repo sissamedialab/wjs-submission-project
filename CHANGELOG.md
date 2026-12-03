@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.1.13] - 2026-12-03
+
+- [specs#3452: Enhance arxiv error messages](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3452) — fix(arxiv): return 4xx/502 instead of 500 for expected arXiv validation errors (!204)
+- No linked issue — docs(version-control): require rebase-merge and a green pipeline before merging (!202)
+
 ## [2.1.12] - 2026-11-30
 
 - [specs#3482: Change "View only with Action Required" in wjs-review lists to a django-filter backend filter](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3482) — docs: prefer queryset methods for queryset filter helpers (!199)
