@@ -1,4 +1,5 @@
 import logging
+from http import HTTPStatus
 
 from django.conf import settings
 from django.contrib.auth.mixins import UserPassesTestMixin
@@ -146,7 +147,23 @@ class ArxivMicroservice(HtmxMixin, AuthorFilteringView, View):
             for key, value in replacements.items():
                 error_msg = error_msg.replace(key, value)
             error_msg = mark_safe(error_msg)  # noqa: S308
-            return JsonResponse({"status": "error", "message": f"Error: {error_msg}"}, status=500)
+            return JsonResponse(
+                {"status": "error", "message": f"Error: {error_msg}"}, status=self._get_error_status(e)
+            )
+
+    @staticmethod
+    def _get_error_status(error: Exception) -> HTTPStatus:
+        """
+        Return the HTTP status of the response for a failed validation.
+
+        Only unexpected errors are reported as 500: Django logs every 5xx response as "Internal Server Error", which
+        would be misleading for errors caused by the author's input (400) or by arXiv itself (502).
+        """
+        if isinstance(error, ARXIV_USER_ERRORS):
+            return HTTPStatus.BAD_REQUEST
+        if isinstance(error, ArXivQueryError):
+            return HTTPStatus.BAD_GATEWAY
+        return HTTPStatus.INTERNAL_SERVER_ERROR
 
     def _get_unexpected_error_message(self, error: Exception) -> str:
         """
