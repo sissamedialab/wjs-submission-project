@@ -153,15 +153,25 @@ class SubmissionStep4Form(forms.ModelForm):
 
     def save(self, commit: bool = True) -> Account:
         """
-        Cleanup collaboration_relation on save.
+        Cleanup collaboration_relation on save and refresh the authors' affiliations from their profiles.
 
         The view manages most data due to heavy HTMX usage.
+
+        Affiliations are copied to the author records only when they are created (step 1 for the owner), but step 4
+        may send authors to complete their profile afterwards: re-copy them for every author linked to an account,
+        otherwise the affiliations never reach the author records the article pages read. Names and order of the
+        author records are left untouched.
         """
         self.instance.current_step = max(self.instance.current_step, self.step)
         instance = super().save()
 
         instance.submission_data.affiliation = self.cleaned_data.get("affiliation")
         instance.submission_data.save()
+
+        for frozen_author in FrozenAuthor.objects.filter(article=instance, author__isnull=False).select_related(
+            "author"
+        ):
+            frozen_author.author.snapshot_affiliations(frozen_author)
 
         if self.cleaned_data.get("collaboration_relation") == "none":
             ArticleCollaboration.objects.filter(article=instance).delete()
