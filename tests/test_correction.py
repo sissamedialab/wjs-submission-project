@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterator
 from unittest.mock import MagicMock, patch
 
 import pytest
-from core.models import Account
+from core.models import Account, ControlledAffiliation, Organization
 from submission.models import (
     Article,
     FrozenAuthor,
@@ -483,3 +483,35 @@ def test_run_without_from_article_submission_data(
     to_article = setup.run()
     to_article.refresh_from_db()
     assert not to_article.submission_data.arxiv_category
+
+
+@pytest.mark.django_db
+def test_run_copies_author_affiliations(
+    published_article_with_frozen_authors: Article,
+    request_user: Account,
+    author: Account,
+    erratum_section: Section,
+    install_plugins: Callable,
+):
+    """Copy the original paper's author affiliations to the correction's author records."""
+    source = FrozenAuthor.objects.get(article=published_article_with_frozen_authors, author=author, last_name="Author")
+    organization = Organization.objects.create()
+    ControlledAffiliation.objects.create(
+        frozen_author=source, organization=organization, is_primary=True, department="Dept"
+    )
+    setup = SetupCorrectionStorage(
+        article_id=published_article_with_frozen_authors.id,
+        relationship=ERRATUM,
+        request=MagicMock(user=request_user),
+    )
+    to_article = setup.run()
+
+    copied = FrozenAuthor.objects.get(article=to_article, author=author, last_name="Author").affiliations
+    assert copied.count() == 1, "The correction author record should get the original affiliation"
+    affiliation = copied.get()
+    assert (affiliation.organization, affiliation.is_primary, affiliation.department) == (
+        organization,
+        True,
+        "Dept",
+    ), "The affiliation should be copied as is"
+    assert source.affiliations.count() == 1, "The original author record keeps its affiliation"
