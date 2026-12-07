@@ -9,6 +9,7 @@ Hydra ``LinkedArticle`` model.
 import dataclasses
 from typing import Literal
 
+from core.models import ControlledAffiliation
 from django.db.transaction import atomic
 from identifiers.models import Identifier
 from plugins.hydra.models import LinkedArticle
@@ -45,6 +46,22 @@ SECTION_NAME_BY_RELATIONSHIP = {
 
 # Set of section names that identify correction articles.
 CORRECTION_SECTION_NAMES = set(SECTION_NAME_BY_RELATIONSHIP.values())
+
+
+def copy_frozen_author_affiliations(source: FrozenAuthor, target: FrozenAuthor) -> None:
+    """
+    Copy every affiliation of an author record to another author record, as is.
+
+    Used to carry the original paper's affiliations over to a correction: unlike
+    ``Account.snapshot_affiliations`` it reads the author record, not the profile, and keeps ``is_primary``.
+
+    :param source: The author record to copy the affiliations from.
+    :param target: The author record that receives the copies.
+    """
+    for affiliation in ControlledAffiliation.objects.filter(frozen_author=source):
+        affiliation.pk = None
+        affiliation.frozen_author = target
+        affiliation.save()
 
 
 @dataclasses.dataclass
@@ -170,7 +187,7 @@ class SetupCorrectionStorage:
         - title = "ERRATUM: from_article.title" (or "ERRATUM{N}: ..." if multiple errata)
         - abstract = from_article.abstract
         - keywords = from_article.keywords
-        - authors = from from_article's FrozenAuthor records (copied as new FrozenAuthor rows)
+        - authors = from from_article's FrozenAuthor records (copied as new FrozenAuthor rows, with their affiliations)
         - collaborations = same as from_article
         - access_mode = the journal's correction access mode (``CORRECTION_ACCESS_MODE_CODE``)
         - license and rights = from_article's ones, whatever the access mode
@@ -213,10 +230,12 @@ class SetupCorrectionStorage:
         # (corrections skip step 4 which normally creates them).
         frozen_authors = FrozenAuthor.objects.filter(article=self.from_article)
         for frozen_author in frozen_authors:
+            source = FrozenAuthor.objects.get(pk=frozen_author.pk)
             # Create a FrozenAuthor copy for the correction article.
             frozen_author.pk = None
             frozen_author.article = self.to_article
             frozen_author.save()
+            copy_frozen_author_affiliations(source, frozen_author)
 
         # Copy collaborations.
         for collaboration in ArticleCollaboration.objects.filter(article=self.from_article):
