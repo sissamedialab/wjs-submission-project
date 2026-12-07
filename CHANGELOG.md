@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.1.14] - 2026-12-07
+
+- [specs#3292: Sometimes author's affiliations are hidden from article page](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3292) — fix: refresh author affiliations from profiles and copy them to corrections (!207)
+- [specs#3523: Allow deployment to T envs even if tests fail](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3523) — ci: allow deploy to T1-T5 even if tests fail (!208)
+
 ## [2.1.13] - 2026-12-03
 
 - [specs#3452: Enhance arxiv error messages](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3452) — fix(arxiv): return 4xx/502 instead of 500 for expected arXiv validation errors (!204)
