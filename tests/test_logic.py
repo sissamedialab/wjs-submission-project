@@ -210,3 +210,30 @@ def test_double_arxiv_id_submission(
                 user=user,
             ).run()
         assert excinfo.value.existing_article_id == article.pk, "The error should report the existing submission"
+
+
+@pytest.mark.django_db
+def test_get_or_create_recovers_v1_draft_for_v2(
+    journal: Journal,
+    install_plugins: Callable,
+    user: Account,
+    arxiv_metadata: Callable,
+):
+    """
+    A new version of a preprint recovers the author's draft started from an older version.
+
+    The draft is found through the arXiv id alone, ignoring the version: title and abstract differ.
+
+    :param journal: An instance of the Journal to which the article belongs
+    :param install_plugins: A callable to install necessary plugins for the operation
+    :param user: An Account instance representing the article's owner
+    :param arxiv_metadata: A callable to retrieve arxiv metadata
+    """
+    result, __ = arxiv_metadata("2504.10562v1")
+    draft = HandleArticleCreation(user, result, journal).run()
+    draft.current_step = 1
+    draft.save()
+
+    metadata = {**result, "arxiv_id": "2504.10562v2", "title": "Another title", "abstract": "Another abstract"}
+    with pytest.raises(ArXivIDContinueSubmissionError):
+        ArXivToArticle(arxiv_id="2504.10562v2", journal=journal, user=user)._get_or_create_article(metadata)  # noqa: SLF001

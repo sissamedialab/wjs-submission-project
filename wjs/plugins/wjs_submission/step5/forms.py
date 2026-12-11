@@ -143,6 +143,10 @@ class RevisionStep5Form(SubmissionStep5Form):
         if "section" in self.fields:
             del self.fields["section"]
 
+    def _validate_metadata(self, cleaned_data: dict[str, Any] | None):  # noqa: PLR6301 (overrides a method)
+        """Skip the uniqueness check: the article already passed it when it was first submitted."""
+        return True
+
     def save(self, commit=True, request=None):
         """
         Extend the save method to save data on revision_storage model.
