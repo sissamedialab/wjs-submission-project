@@ -148,9 +148,8 @@ class AddFundingForm(forms.ModelForm):
 
         Sets up default and instance-specific initial values for form fields. Provides functionality to support
         both creation (when an article is being assigned funding) and edit modes (when modifying the
-        funding information for an article). Additionally, ensures specific fields
-        (when information is coming from a typeahead dropdown) are set to readonly when
-        appropriate.
+        funding information for an article). The country is always required. On edit, name and funder id are
+        read-only, and so is the country unless it is empty, so that the author can fill in a missing one.
 
         :param args: Positional arguments passed to the parent class.
         :type args: tuple
@@ -164,7 +163,8 @@ class AddFundingForm(forms.ModelForm):
         if self.instance and self.instance.pk:
             self.fields["name"].widget.attrs["readonly"] = True
             self.fields["fundref_id"].widget.attrs["readonly"] = True
-            self.fields["country"].widget.attrs["readonly"] = True
+            if self.instance.country:
+                self.fields["country"].widget.attrs["readonly"] = True
         self.data = self.data.copy()
         self.data["article_id"] = self.article.pk
         self.data["article"] = self.article
