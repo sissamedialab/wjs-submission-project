@@ -132,7 +132,8 @@ class FundingTableRenderingMixin:
     def get_context_data(self, **kwargs):
         """Construct and returns the context data dictionary."""
         context = super().get_context_data(**kwargs)
-        context["funding_pk"] = self.request.GET.get("funding_pk")
+        # A POST re-rendering a rejected edit must keep editing the same funding, not create a new one.
+        context["funding_pk"] = self.request.GET.get("funding_pk") or self.request.POST.get("funding_pk")
         if self.is_revision:
             context["articles_funding"] = self.model.objects.filter(revision_storage=self.revision_storage)
             context["add_funding_url"] = reverse("add-funding-revision", kwargs={"article_id": self.article.pk})
