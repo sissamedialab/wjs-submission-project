@@ -536,8 +536,21 @@ def next_author_sort(self, revision: bool = False, *args, **kwargs) -> int:
 Article.next_author_sort = next_author_sort
 
 
+class FundingQuerySet(models.QuerySet):
+    def without_country(self) -> "FundingQuerySet":
+        """
+        Filter fundings whose country is missing, empty or made only of spaces.
+
+        :return: The fundings without a country.
+        :rtype: FundingQuerySet
+        """
+        return self.filter(models.Q(country__isnull=True) | models.Q(country__regex=r"^\s*$"))
+
+
 class SubmissionArticleFunding(ArticleFunding):
-    country = models.CharField(max_length=128, blank=True)
+    country = models.CharField(max_length=128)
+
+    objects = FundingQuerySet.as_manager()
 
     def __str__(self):
         return self.name
@@ -567,12 +580,14 @@ class RevisionSubmissionArticleFunding(models.Model):
         null=True,
         help_text="The grant ID (optional). Enter the ID by itself",
     )
-    funding_statement = models.TextField(  # noqa: DJ001
+    funding_statement = models.TextField(
         blank=True,
+        default="",
         help_text=_("Additional information regarding this funding entry"),
-        null=True,
     )
-    country = models.CharField(max_length=128, blank=True, null=True)  # noqa: DJ001
+    country = models.CharField(max_length=128)
+
+    objects = FundingQuerySet.as_manager()
 
     def __str__(self):
         return self.name
