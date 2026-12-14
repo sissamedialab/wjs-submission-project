@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.1.15] - 2026-12-14
+
+- [specs#3478: IntegrityError on step8: NULL country/funding_statement in RevisionSubmissionArticleFunding crashes revision submission](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3478) — fix(funding): require the funding country and forbid NULL on revision fundings (!205)
+- [specs#3463: Investigate missing country in fundings](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3463) — fix(funding): require the funding country and forbid NULL on revision fundings (!205)
+- [specs#3547: TeX fundings sync must not save fundings without a country](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3547) — fix(funding): require the funding country and forbid NULL on revision fundings (!205)
+- [wjs-help#237: JCAP_8063 - system error submitting revision](https://gitlab.sissamedialab.it/wjs/wjs-help/-/work_items/237) — fix(funding): require the funding country and forbid NULL on revision fundings (!205)
+- [specs#3548: missing country in fundings](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3548) — fix(funding): require the funding country and forbid NULL on revision fundings (!205)
+- [specs#2973: Block new submission of Not Suitable manuscripts](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/2973) — fix(unique-check): match arXiv ids regardless of version and normalised title/abstract (!198)
+- [specs#2940: Verify unique_check code coherence between wjs-profile and wjs-submission](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/2940) — fix(unique-check): match arXiv ids regardless of version and normalised title/abstract (!198)
+
 ## [2.1.14] - 2026-12-07
 
 - [specs#3292: Sometimes author's affiliations are hidden from article page](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3292) — fix: refresh author affiliations from profiles and copy them to corrections (!207)
