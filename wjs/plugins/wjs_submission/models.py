@@ -2,8 +2,10 @@ from core.models import Account, ControlledAffiliation
 from django.db import models
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
+from events import logic as events_logic
 from submission.models import Article, ArticleFunding, FrozenAuthor
 
+from .events import SubmissionEvent
 from .settings import ARXIV_BASE_DOI
 from .signals import *  # noqa
 
@@ -180,6 +182,11 @@ class ArticleSubmission(models.Model):
         if not self.rights_override:
             self.article.rights = access_mode_journal.copyright
         self.article.save()
+        events_logic.Events.raise_event(
+            SubmissionEvent.ON_ACCESS_MODE_APPLIED,
+            article=self.article,
+            access_mode_journal=access_mode_journal,
+        )
 
     def get_arxiv_id(self) -> str:
         """
