@@ -1,5 +1,11 @@
-{% if article.submission_data.cover_letter_file_id %}
+{% comment %}
+  During a revision, submission_data.cover_letter_file still holds the cover letter of the previous version:
+  only the revision's own file (kept in RevisionStorage) tells whether the cover letter requirement is met.
+{% endcomment %}
+{% if is_revision %}
+  {% if article.revisionstorage.data.cover_letter_file %}
+    <input type="hidden" id="id_cover_letter_file_existing" name="cover_letter_file" value="{{ article.revisionstorage.data.cover_letter_file }}">
+  {% endif %}
+{% elif article.submission_data.cover_letter_file_id %}
   <input type="hidden" id="id_cover_letter_file_existing" name="cover_letter_file" value="{{ article.submission_data.cover_letter_file_id }}">
-{% elif article.revisionstorage.data.cover_letter_file %}
-  <input type="hidden" id="id_cover_letter_file_existing" name="cover_letter_file" value="{{ article.revisionstorage.data.cover_letter_file }}">
 {% endif %}
