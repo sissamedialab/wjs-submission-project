@@ -8,7 +8,12 @@ from django.urls import path
 from django.utils.translation import gettext_lazy as _
 from wjs.advanced_admin.admin import ArticleSearchFilterMixin, advanced_admin_site
 
-from ..models import ArticleCollaboration, ArticleSubmission, Collaboration
+from ..models import (
+    ArticleCollaboration,
+    ArticleSubmission,
+    Collaboration,
+    WhitelistedCorrespondenceAuthors,
+)
 from .forms import ArticleSubmissionAdminForm, CollaborationMergeForm
 
 
@@ -231,3 +236,13 @@ class ArticleSubmissionAdmin(ArticleSearchFilterMixin, admin.ModelAdmin):
         :rtype: str
         """
         return obj.article.get_pubid()
+
+
+@admin.register(WhitelistedCorrespondenceAuthors, site=advanced_admin_site)
+class WhitelistedCorrespondenceAuthorsAdmin(admin.ModelAdmin):
+    """Let EOs whitelist users as correspondence authors, bypassing the profile validation."""
+
+    list_display = ("user", "journal", "validity_start_date", "validity_stop_date")
+    search_fields = ("user__email", "user__first_name", "user__last_name")
+    list_filter = ["journal"]
+    raw_id_fields = ("user",)
