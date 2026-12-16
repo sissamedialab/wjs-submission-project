@@ -320,12 +320,88 @@ def test_revision_step1_existing_cover_letter_field_has_an_id(
     # Only the fragment holding the hidden field is rendered: the whole page needs URLs of other plugins
     html = render_to_string(
         "wjs_submission/step1/includes/existing_cover_letter.html",
-        {"article": article, "journal": article.journal},
+        {"article": article, "journal": article.journal, "is_revision": True},
     )
 
-    hidden = [line for line in html.splitlines() if 'type="hidden"' in line and 'name="cover_letter_file"' in line]
+    hidden = _existing_cover_letter_inputs(html)
     assert len(hidden) == 1, "the hidden field is rendered when the revision already has a cover letter file"
     assert 'id="id_cover_letter_file_existing"' in hidden[0], hidden[0]
+
+
+def _existing_cover_letter_inputs(html: str) -> list[str]:
+    """Return the lines of the rendered HTML holding the hidden "existing cover letter" input."""
+    return [line for line in html.splitlines() if 'type="hidden"' in line and 'name="cover_letter_file"' in line]
+
+
+@pytest.mark.parametrize(
+    "revision_flow_type",
+    [RevisionStorage.RevisionFlowType.FULL, RevisionStorage.RevisionFlowType.CONFIRM],
+)
+@pytest.mark.django_db
+def test_revision_step1_ignores_the_previous_version_cover_letter(
+    article: Article, install_plugins: Callable, revision_flow_type: str
+):
+    """
+    During a revision, the cover letter of the previous version does not count as the revision's cover letter.
+
+    detect_required.js looks up the first element named "cover_letter_file" to tell whether the cover letter
+    requirement is met: rendering the hidden field for the previous version's file would mark the requirement as
+    met (and enable the submit button) before the author has provided any cover letter for the revision.
+    """
+    previous_cover_letter = _create_real_file(article, article.owner, filename="previous.pdf", content=b"previous")
+    article.submission_data.cover_letter_file = previous_cover_letter
+    article.submission_data.save()
+    RevisionStorage.objects.create(
+        article=article,
+        revision_flow_type=revision_flow_type,
+        data={"cover_letter_file": None},
+    )
+    html = render_to_string(
+        "wjs_submission/step1/includes/existing_cover_letter.html",
+        {"article": article, "journal": article.journal, "is_revision": True},
+    )
+
+    assert _existing_cover_letter_inputs(html) == [], "the previous version's cover letter must not be rendered"
+
+
+@pytest.mark.django_db
+def test_revision_step1_renders_the_revision_cover_letter_not_the_previous_one(
+    article: Article, install_plugins: Callable
+):
+    """When both exist, the hidden field holds the revision's cover letter, not the previous version's one."""
+    previous_cover_letter = _create_real_file(article, article.owner, filename="previous.pdf", content=b"previous")
+    article.submission_data.cover_letter_file = previous_cover_letter
+    article.submission_data.save()
+    revision_cover_letter = _create_real_file(article, article.owner, filename="revision.pdf", content=b"revision")
+    RevisionStorage.objects.create(
+        article=article,
+        revision_flow_type=RevisionStorage.RevisionFlowType.FULL,
+        data={"cover_letter_file": revision_cover_letter.pk},
+    )
+    html = render_to_string(
+        "wjs_submission/step1/includes/existing_cover_letter.html",
+        {"article": article, "journal": article.journal, "is_revision": True},
+    )
+
+    hidden = _existing_cover_letter_inputs(html)
+    assert len(hidden) == 1, "exactly one hidden field must be rendered"
+    assert f'value="{revision_cover_letter.pk}"' in hidden[0], hidden[0]
+
+
+@pytest.mark.django_db
+def test_submission_step1_renders_the_submission_cover_letter(article: Article, install_plugins: Callable):
+    """Outside a revision, the hidden field holds the cover letter saved on the submission."""
+    cover_letter = _create_real_file(article, article.owner, filename="cover.pdf", content=b"cover letter")
+    article.submission_data.cover_letter_file = cover_letter
+    article.submission_data.save()
+    html = render_to_string(
+        "wjs_submission/step1/includes/existing_cover_letter.html",
+        {"article": article, "journal": article.journal, "is_revision": False},
+    )
+
+    hidden = _existing_cover_letter_inputs(html)
+    assert len(hidden) == 1, "the hidden field is rendered when the submission has a cover letter file"
+    assert f'value="{cover_letter.pk}"' in hidden[0], hidden[0]
 
 
 @pytest.mark.parametrize("enabled", [True, False])
