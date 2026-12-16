@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.16] - 2026-12-16
+
+- [specs#3502: Revision: duplicate pk on RevisionSubmissionArticleFunding when adding a funding or reopening the revision](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3502) — fix(revision): reset revision fundings on start instead of copying the source pk (!203)
+- [specs#3503: Step 7 funding edit/delete views don't check the funding belongs to the article](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3503) — fix(revision): reset revision fundings on start instead of copying the source pk (!203)
+- [specs#3428: Render copyright and licence in TeX](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3428) — feat(events): raise ON_ACCESS_MODE_APPLIED when the access mode is applied (!209)
+
 ## [2.1.15] - 2026-12-14
 
 - [specs#3478: IntegrityError on step8: NULL country/funding_statement in RevisionSubmissionArticleFunding crashes revision submission](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3478) — fix(funding): require the funding country and forbid NULL on revision fundings (!205)
