@@ -314,10 +314,13 @@ class PopulateStep7:
         self.revision_storage.data["access_mode"] = access_mode.pk
         self.revision_storage.data["special_request"] = self.revision_storage.article.submission_data.special_request
 
+        # Reset the fundings like the other steps reset their data: this runs on every revision start.
+        # Never copy the source pk: it comes from Janeway's site-wide ArticleFunding table, and an explicit
+        # pk can clash with other revisions' rows and leaves this table's id sequence behind.
+        RevisionSubmissionArticleFunding.objects.filter(revision_storage=self.revision_storage).delete()
         fundings = SubmissionArticleFunding.objects.filter(article=self.revision_storage.article)
         for funding in fundings:
-            RevisionSubmissionArticleFunding.objects.get_or_create(
-                pk=funding.pk,
+            RevisionSubmissionArticleFunding.objects.create(
                 revision_storage=self.revision_storage,
                 name=funding.name,
                 fundref_id=funding.fundref_id,
