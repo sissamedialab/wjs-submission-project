@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.1.17] - 2026-12-21
+
+- [specs#2728: As a user i want to know exactly which fields must be populated to pass validation](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/2728) — Register whitelisted correspondence authors in the advanced admin (!201)
+- [specs#3568: Verify if detect_required.js works well for cover letter on revisions](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3568) — fix(step1): ignore the previous version's cover letter in revisions (!211)
+
 ## [2.1.16] - 2026-12-16
 
 - [specs#3502: Revision: duplicate pk on RevisionSubmissionArticleFunding when adding a funding or reopening the revision](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3502) — fix(revision): reset revision fundings on start instead of copying the source pk (!203)
