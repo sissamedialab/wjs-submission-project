@@ -20,7 +20,7 @@ from plugins.wjs_submission.step1.forms import RevisionConfirmForm, RevisionFull
 from plugins.wjs_submission.step2.forms import SubmissionStep2Form
 from plugins.wjs_submission.step3.forms import SubmissionStep3Form
 from plugins.wjs_submission.step4.forms import AddCollaborationForm
-from plugins.wjs_submission.step5.forms import SubmissionStep5Form
+from plugins.wjs_submission.step5.forms import RevisionStep5Form, SubmissionStep5Form
 from plugins.wjs_submission.step6.forms import SubmissionStep6Form
 from plugins.wjs_submission.step7.forms import RevisionStep7Form, SubmissionStep7Form
 from plugins.wjs_submission.step8.forms import SubmissionStep8Form
@@ -818,41 +818,82 @@ def test_preserve_keywords_metadata_form5(
     assert article.keywords.count() == 2
 
 
+@pytest.mark.parametrize("is_correction", [True, False])
+@pytest.mark.parametrize("licence_enabled", [True, False])
 @pytest.mark.django_db
-def test_step5_form_correction_preserves_license_and_rights(
+def test_step5_form_preserves_license_and_rights(
     journal: Journal,
     install_plugins: Callable,
     article: Article,
     fake_request: HttpRequest,
+    is_correction: bool,
+    licence_enabled: bool,
 ):
     """
-    License and rights set up for a correction are not changed by step 5, not even by the journal defaults.
+    Step 5 never changes license and rights, not even through the journal default licence.
+
+    They are set by the access mode, the correction setup or the EO: custom values (override) must survive too.
     """
     default_licence = Licence.objects.create(short_name="default", name="Default", journal=journal)
-    journal.submissionconfiguration.license = False
+    journal.submissionconfiguration.license = licence_enabled
     journal.submissionconfiguration.default_license = default_licence
     journal.submissionconfiguration.save()
     licence = Licence.objects.create(short_name="original", name="Original", journal=journal)
     article.license = licence
     article.rights = "original rights"
     article.save()
+    if not is_correction:
+        article.submission_data.license_override = True
+        article.submission_data.rights_override = True
+        article.submission_data.save()
     form = SubmissionStep5Form(
         data={
             "title": article.title,
             "abstract": article.abstract,
             "language": article.language,
-            "license": "",
-            "rights": "",
+            "section": article.section.pk,
+            # posted values are discarded, not just harmless blanks
+            "license": default_licence.pk,
+            "rights": "posted rights",
         },
         journal=journal,
         instance=article,
         step=5,
-        is_correction=True,
+        is_correction=is_correction,
     )
     assert "license" not in form.fields
     assert "rights" not in form.fields
     assert form.is_valid(), form.errors
     form.save(request=fake_request)
+    article.refresh_from_db()
+    assert article.license == licence
+    assert article.rights == "original rights"
+
+
+@pytest.mark.django_db
+def test_revision_step5_form_does_not_touch_license_and_rights(
+    journal: Journal,
+    install_plugins: Callable,
+    article: Article,
+    fake_request: HttpRequest,
+):
+    """A revision step 5 writes to the revision storage only: article license and rights are unchanged."""
+    licence = Licence.objects.create(short_name="original", name="Original", journal=journal)
+    article.license = licence
+    article.rights = "original rights"
+    article.save()
+    RevisionStorage.objects.create(article=article)
+    form = RevisionStep5Form(
+        data={"title": article.title, "abstract": article.abstract, "license": "", "rights": ""},
+        journal=journal,
+        instance=article,
+        step=5,
+    )
+    assert "license" not in form.fields
+    assert "rights" not in form.fields
+    assert form.is_valid(), form.errors
+    form.save(request=fake_request)
+    assert form.instance.rights == "original rights", "the in-memory article must not be blanked either"
     article.refresh_from_db()
     assert article.license == licence
     assert article.rights == "original rights"
