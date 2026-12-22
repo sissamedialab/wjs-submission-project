@@ -26,6 +26,8 @@ class SubmissionStep5Form(ArticleInfo):
     def __init__(self, *args, **kwargs):
         """
         Initialise the ArticleInfo form and assign proper attributes to set required fields.
+
+        License and rights are removed from the form and their current values kept, to be restored on save.
         """
         self.step = kwargs.pop("step")
         self._is_correction = kwargs.pop("is_correction", False)
@@ -38,11 +40,12 @@ class SubmissionStep5Form(ArticleInfo):
             self._section = self.instance.section
             if "section" in self.fields:
                 self.fields.pop("section")
-            # license and rights are those of the original article and must not be changed
-            for field in ("license", "rights"):
-                self.fields.pop(field, None)
-            self._license = self.instance.license
-            self._rights = self.instance.rights
+        # license and rights are set by the access mode, the correction setup or the EO, never by step 5:
+        # they are not rendered, so leaving them in the form would blank the rights on save
+        for field in ("license", "rights"):
+            self.fields.pop(field, None)
+        self._license = self.instance.license
+        self._rights = self.instance.rights
         if "language" in self.fields:
             self.fields["language"].required = True
             self.fields["language"].choices = get_article_language_choices(self.instance.journal)
@@ -107,7 +110,12 @@ class SubmissionStep5Form(ArticleInfo):
         return cleaned_data
 
     def save(self, commit=True, request=None):
-        """Set article current step to the form step."""
+        """
+        Set article current step to the form step and save the metadata.
+
+        License and rights (and the section for corrections) are restored after saving, because janeway
+        may overwrite the license and section with the journal defaults.
+        """
         # Workaround to store keywords after form save because utils.forms.KeywordModelForm.save clears the existing
         # keywords. We must use utils.forms.KeywordModelForm (through ArticleInfo) because we need the logic to
         # handle optional fields and this workaround is slightly better than reimplementing the optional fields logic.
@@ -120,11 +128,11 @@ class SubmissionStep5Form(ArticleInfo):
         if self._section and self._is_correction:
             self.instance.section = self._section
             self.instance.save(update_fields=["section"])
-        # the same applies to license and rights, janeway overwrites the license with the journal default
-        if self._is_correction:
-            self.instance.license = self._license
-            self.instance.rights = self._rights
-            self.instance.save(update_fields=["license", "rights"])
+        # license and rights must be restored for every article, as janeway overwrites the license with the journal
+        # default when the license is disabled in the submission configuration
+        self.instance.license = self._license
+        self.instance.rights = self._rights
+        self.instance.save(update_fields=["license", "rights"])
         for keyword in current_keywords:
             KeywordArticle.objects.create(
                 article=self.instance, keyword=keyword.keyword, order=keyword.order, weight=keyword.weight
