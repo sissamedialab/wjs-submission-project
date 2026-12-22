@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.1.18] - 2026-12-22
+
+- [specs#3534: Submission step 5 blanks the article rights (and resets the licence to the journal default)](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/3534) — fix(submission): keep article rights and licence when saving step 5 (!212)
+
 ## [2.1.17] - 2026-12-21
 
 - [specs#2728: As a user i want to know exactly which fields must be populated to pass validation](https://gitlab.sissamedialab.it/wjs/specs/-/work_items/2728) — Register whitelisted correspondence authors in the advanced admin (!201)
